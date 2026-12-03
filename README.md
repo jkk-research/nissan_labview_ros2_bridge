@@ -103,7 +103,7 @@ The `*_timestamp` fields of these raw messages are the cRIO CAN time stamps in s
 
 ## Subscribed topics → cRIO control cluster (ID 5, 100 Hz)
 
-The node sends 8 big-endian floats to `crio_ip:crio_cmd_port` (defaults: `source_ip`, `63333`) at `control_rate_hz` (100):
+The node sends 9 big-endian floats to `crio_ip:crio_cmd_port` (defaults: `source_ip`, `63333`) at `control_rate_hz` (100):
 
 | # | Field | Source topic | Type |
 |---|---|---|---|
@@ -115,8 +115,9 @@ The node sends 8 big-endian floats to `crio_ip:crio_cmd_port` (defaults: `source
 | 5 | brake_cmd | `control/brake_cmd` | `Float64Stamped` (0–1) |
 | 6 | control_state_cmd | `control/control_state_cmd` | `std_msgs/Int32` (1 Manual, 2 Autonomous_speed_ref, 3 Autonomous_pedal_ref, 4 Error, 5 Testing) |
 | 7 | buzzer | `control/buzzer_cmd` | `std_msgs/Bool` (0.0 / 1.0) |
+| 8 | green_brake_light | `control/green_brake_light_cmd` | `std_msgs/Int32` (0 Off, 1 On, 2 Slow blinking, 3 Fast blinking) |
 
-Last received values are sent; initial values are 0 and control state 1 (Manual). Out-of-range control states are ignored.
+Last received values are sent; initial values are 0 and control state 1 (Manual). Out-of-range control states and green brake light values are ignored.
 
 Sending can be turned off (receive/publish only) with the `send_control` parameter / launch argument:
 

@@ -46,11 +46,13 @@ constexpr double kSecondsPerHour = 3600.0;
 constexpr double kMaxEnergyIntegrationGapSec = 1.0;
 
 // Outgoing control cluster: ID, Timestamp, vehicle_speed_ref_cmd, vehicle_steering_cmd,
-// accel_cmd, brake_cmd, control_state_cmd, buzzer
+// accel_cmd, brake_cmd, control_state_cmd, buzzer, green_brake_light
 constexpr float kControlClusterId = 5.0F;
-constexpr std::size_t kControlClusterValueCount = 8;
+constexpr std::size_t kControlClusterValueCount = 9;
 constexpr int kControlStateMin = 1;   // [1] Manual
 constexpr int kControlStateMax = 5;   // [5] Testing
+constexpr int kGreenBrakeLightMin = 0;   // [0] Off
+constexpr int kGreenBrakeLightMax = 3;   // [1] On, [2] Slow blinking, [3] Fast blinking
 
 float bytesToFloat(const uint8_t * bytes, bool big_endian_source)
 {
@@ -225,6 +227,16 @@ public:
     buzzer_cmd_subscription_ = create_subscription<std_msgs::msg::Bool>(
       "control/buzzer_cmd", 10, [this](const std_msgs::msg::Bool::SharedPtr msg) {
         buzzer_cmd_ = msg->data ? 1.0F : 0.0F;
+      });
+    green_brake_light_cmd_subscription_ = create_subscription<std_msgs::msg::Int32>(
+      "control/green_brake_light_cmd", 10, [this](const std_msgs::msg::Int32::SharedPtr msg) {
+        if (msg->data < kGreenBrakeLightMin || msg->data > kGreenBrakeLightMax) {
+          RCLCPP_WARN(
+            get_logger(), "Ignoring green_brake_light_cmd %d (expected %d-%d)",
+            msg->data, kGreenBrakeLightMin, kGreenBrakeLightMax);
+          return;
+        }
+        green_brake_light_cmd_ = static_cast<float>(msg->data);
       });
 
     start_time_ = std::chrono::steady_clock::now();
@@ -422,7 +434,8 @@ private:
 
     const std::array<float, kControlClusterValueCount> values{
       kControlClusterId, timestamp, speed_ref_cmd_, steering_cmd_,
-      accel_cmd_, brake_cmd_, control_state_cmd_, buzzer_cmd_};
+      accel_cmd_, brake_cmd_, control_state_cmd_, buzzer_cmd_,
+      green_brake_light_cmd_};
     std::array<uint8_t, kControlClusterValueCount * kValueBytes> buffer{};
     for (std::size_t index = 0; index < values.size(); ++index) {
       floatToBytes(values[index], buffer.data() + index * kValueBytes, big_endian_source_);
@@ -670,12 +683,14 @@ private:
   float brake_cmd_{0.0F};
   float control_state_cmd_{static_cast<float>(kControlStateMin)};
   float buzzer_cmd_{0.0F};
+  float green_brake_light_cmd_{0.0F};
   rclcpp::TimerBase::SharedPtr control_timer_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_subscription_;
   rclcpp::Subscription<Float64Stamped>::SharedPtr accel_cmd_subscription_;
   rclcpp::Subscription<Float64Stamped>::SharedPtr brake_cmd_subscription_;
   rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr control_state_cmd_subscription_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr buzzer_cmd_subscription_;
+  rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr green_brake_light_cmd_subscription_;
   bool energy_integration_started_{false};
   double energy_consumed_wh_{0.0};
   double last_power_w_{0.0};

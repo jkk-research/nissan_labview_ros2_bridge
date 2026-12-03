@@ -8,6 +8,7 @@ Publishes (relative topics, so a namespace can be applied):
     control/brake_cmd          Float64Stamped
     control/control_state_cmd  std_msgs/Int32           1..5
     control/buzzer_cmd         std_msgs/Bool            true only while the button is held
+    control/green_brake_light_cmd  std_msgs/Int32       0 off, 1 on, 2 slow blink, 3 fast blink
 
 Values are published on every change; with CONTINUOUS enabled all topics are re-published at 10 Hz.
 
@@ -47,6 +48,13 @@ CONTROL_STATES = [
     (5, "TESTING"),
 ]
 
+GREEN_BRAKE_LIGHT_MODES = [
+    (0, "OFF"),
+    (1, "ON"),
+    (2, "SLOW BLINK"),
+    (3, "FAST BLINK"),
+]
+
 CONTINUOUS_PERIOD_MS = 100   # 10 Hz
 TICK_MS = 200                # GUI status refresh
 
@@ -61,6 +69,7 @@ class CarTesterNode(Node):
         "brake":         ("control/brake_cmd", Float64Stamped),
         "control_state": ("control/control_state_cmd", Int32),
         "buzzer":        ("control/buzzer_cmd", Bool),
+        "green_brake_light": ("control/green_brake_light_cmd", Int32),
     }
 
     def __init__(self):
@@ -108,6 +117,10 @@ class CarTesterNode(Node):
     def publish_buzzer(self, on):
         self._send("buzzer", Bool(data=bool(on)), "TRUE" if on else "FALSE")
 
+    def publish_green_brake_light(self, mode):
+        self._send("green_brake_light", Int32(data=int(mode)),
+                   f"{mode} {dict(GREEN_BRAKE_LIGHT_MODES)[mode]}")
+
     def _send(self, key, msg, shown):
         self.pub[key].publish(msg)
         self.tx[key] += 1
@@ -122,6 +135,7 @@ class CarTester:
         self.node = node
         self.rows = {}
         self.state_buttons = {}
+        self.light_buttons = {}
 
         self.speed = tk.DoubleVar(value=0.0)
         self.steer = tk.DoubleVar(value=0.0)
@@ -129,11 +143,12 @@ class CarTester:
         self.brake = tk.DoubleVar(value=0.0)
         self.control_state = 1
         self.buzzer = False
+        self.green_brake_light = 0
         self.continuous = tk.BooleanVar(value=False)
 
         root.title("Car Tester")
         root.configure(bg=BG)
-        root.geometry("780x700")
+        root.geometry("780x790")
 
         self.fT = tkfont.Font(family="Courier", size=10, weight="bold")
         self.fV = tkfont.Font(family="Courier", size=12, weight="bold")
@@ -143,6 +158,7 @@ class CarTester:
 
         self._build()
         self._select_state(self.control_state, publish=False)
+        self._select_light(self.green_brake_light, publish=False)
         self._continuous_loop()
         self._tick()
 
@@ -214,6 +230,16 @@ class CarTester:
             sf.columnconfigure(col, weight=1, uniform="state")
             self.state_buttons[state] = b
 
+        self._section("GREEN BRAKE LIGHT  (std_msgs/Int32)")
+        lf = tk.Frame(self.root, bg=BG)
+        lf.pack(fill="x", padx=14, pady=(4, 0))
+        for col, (mode, name) in enumerate(GREEN_BRAKE_LIGHT_MODES):
+            b = tk.Button(lf, text=f"[{mode}] {name}", font=self.fS, relief="flat", bd=0,
+                          height=2, command=lambda m=mode: self._select_light(m))
+            b.grid(row=0, column=col, padx=2, sticky="nsew")
+            lf.columnconfigure(col, weight=1, uniform="light")
+            self.light_buttons[mode] = b
+
         self._section("BUZZER  (std_msgs/Bool)  ·  ACTIONS")
         af = tk.Frame(self.root, bg=BG)
         af.pack(fill="x", padx=14, pady=(4, 0))
@@ -263,6 +289,16 @@ class CarTester:
         if publish:
             self.node.publish_control_state(state)
 
+    def _select_light(self, mode, publish=True):
+        self.green_brake_light = mode
+        for m, b in self.light_buttons.items():
+            if m == mode:
+                b.config(bg=GOOD, fg=BG, activebackground=GOOD, activeforeground=BG)
+            else:
+                b.config(bg=PANEL, fg=MUTED, activebackground=BORDER, activeforeground=TEXT)
+        if publish:
+            self.node.publish_green_brake_light(mode)
+
     def _set_buzzer(self, on):
         if on == self.buzzer:
             return
@@ -284,6 +320,7 @@ class CarTester:
         self.node.publish_float("brake", self.brake.get())
         self.node.publish_control_state(self.control_state)
         self.node.publish_buzzer(self.buzzer)
+        self.node.publish_green_brake_light(self.green_brake_light)
 
     # ── Loops ─────────────────────────────────────────────────────────────────
     def _continuous_loop(self):
