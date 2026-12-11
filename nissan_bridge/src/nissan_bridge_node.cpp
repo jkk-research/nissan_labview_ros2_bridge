@@ -51,8 +51,8 @@ constexpr double kMaxEnergyIntegrationGapSec = 1.0;
 // accel_cmd, brake_cmd, control_state_cmd, buzzer, green_brake_light
 constexpr float kControlClusterId = 5.0F;
 constexpr std::size_t kControlClusterValueCount = 9;
-constexpr int kControlStateMin = 1;   // [1] Manual
-constexpr int kControlStateMax = 5;   // [5] Testing
+constexpr int kControlStateMin = 0;   // [0] Manual
+constexpr int kControlStateMax = 4;   // [4] Testing
 constexpr int kGreenBrakeLightMin = 0;   // [0] Off
 constexpr int kGreenBrakeLightMax = 3;   // [1] On, [2] Slow blinking, [3] Fast blinking
 

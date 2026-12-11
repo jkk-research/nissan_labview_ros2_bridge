@@ -41,11 +41,11 @@ MUTED  = "#4a5068"
 TROUGH = "#2a3042"
 
 CONTROL_STATES = [
-    (1, "MANUAL"),
-    (2, "AUTONOMOUS_SPEED_REF"),
-    (3, "AUTONOMOUS_PEDAL_REF"),
-    (4, "ERROR"),
-    (5, "TESTING"),
+    (0, "MANUAL"),
+    (1, "AUTONOMOUS_SPEED_REF"),
+    (2, "AUTONOMOUS_PEDAL_REF"),
+    (3, "ERROR"),
+    (4, "TESTING"),
 ]
 
 GREEN_BRAKE_LIGHT_MODES = [
