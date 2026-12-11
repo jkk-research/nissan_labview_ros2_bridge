@@ -39,7 +39,9 @@
 namespace
 {
 constexpr std::size_t kValueBytes = sizeof(float);
-constexpr std::array<std::size_t, 4> kClusterValueCounts{8, 24, 16, 12};
+constexpr std::array<std::size_t, 4> kClusterValueCounts{8, 24, 16, 13};
+// Cluster 4 before Measurement_Marker was added: still accepted, with a warning
+constexpr std::size_t kLegacyCluster4ValueCount = 12;
 constexpr int64_t kNanosecondsPerSecond = 1000000000LL;
 constexpr double kSecondsPerHour = 3600.0;
 // Longer gaps between cluster 1 packets are not integrated into battery/energy_consumed
@@ -350,7 +352,13 @@ private:
       }
 
       const std::size_t expected_count = kClusterValueCounts[static_cast<std::size_t>(cluster_id) - 1];
-      if (value_count != expected_count) {
+      const bool legacy_cluster4 = cluster_id == 4.0F && value_count == kLegacyCluster4ValueCount;
+      if (legacy_cluster4) {
+        RCLCPP_WARN_THROTTLE(
+          get_logger(), *get_clock(), 5000,
+          "Cluster 4 packet with %zu floats (no Measurement_Marker); expected %zu, "
+          "publishing measurement_marker=0", value_count, expected_count);
+      } else if (value_count != expected_count) {
         RCLCPP_WARN(
           get_logger(), "Ignoring cluster %.0f packet with %zu floats; expected %zu",
           cluster_id, value_count, expected_count);
@@ -606,6 +614,14 @@ private:
     {
       RCLCPP_WARN(get_logger(), "Ignoring vehicle state packet with invalid byte field");
       return;
+    }
+    message.measurement_marker = 0;
+    if (values.size() > 12 && !toByte(values[12], message.measurement_marker)) {
+      message.measurement_marker = 0;
+      RCLCPP_WARN_THROTTLE(
+        get_logger(), *get_clock(), 5000,
+        "Invalid Measurement_Marker %.3f in cluster 4, publishing measurement_marker=0",
+        values[12]);
     }
     message.car_358_timestamp = ticksToSec(kCar358, values[10]);
     vehicle_state_publisher_->publish(message);

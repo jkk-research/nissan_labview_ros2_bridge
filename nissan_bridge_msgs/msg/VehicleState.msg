@@ -30,3 +30,6 @@ uint8 TURN_SIGNAL_OFF     = 0      # 0x0 BothOff
 uint8 TURN_SIGNAL_LEFT    = 4      # 0x4 Left Signal ON
 uint8 TURN_SIGNAL_RIGHT   = 8      # 0x8 Right Signal ON
 uint8 TURN_SIGNAL_HAZARD  = 12     # 0xC Both Signals ON (Hazards)
+
+# Measurement marker set on the cRIO side (0 or 1)
+uint8 measurement_marker
